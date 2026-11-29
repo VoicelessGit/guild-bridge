@@ -40,7 +40,9 @@ public record SbProfile(String ign, String uuid, JsonObject profile, JsonObject 
         }
         List<JsonObject> all = new ArrayList<>();
         for (JsonElement e : profiles) {
-            if (e.isJsonObject() && J.obj(e, "members", uuid) != null) all.add(e.getAsJsonObject());
+            JsonObject me = e.isJsonObject() ? J.obj(e, "members", uuid) : null;
+            // Profiles the player left still list them; those aren't theirs anymore.
+            if (me != null && !left(me)) all.add(e.getAsJsonObject());
         }
         if (all.isEmpty()) throw new NotFound(ign + " has no SkyBlock profiles.");
         JsonObject chosen = null;
@@ -56,6 +58,31 @@ public record SbProfile(String ign, String uuid, JsonObject profile, JsonObject 
             if (chosen == null) chosen = all.get(0);
         }
         return new SbProfile(ign, uuid, chosen, J.obj(chosen, "members", uuid), all);
+    }
+
+    /**
+     * Current members of a profile. Hypixel keeps people who left (marked with profile.deletion_notice)
+     * and unanswered invites (coop_invitation.confirmed false) in "members"; both are skipped.
+     */
+    public static java.util.Map<String, JsonObject> currentMembers(JsonObject profile) {
+        java.util.Map<String, JsonObject> out = new java.util.LinkedHashMap<>();
+        JsonObject members = J.obj(profile, "members");
+        if (members == null) return out;
+        for (var e : members.entrySet()) {
+            if (!e.getValue().isJsonObject()) continue;
+            JsonObject m = e.getValue().getAsJsonObject();
+            if (left(m)) continue;
+            JsonObject inv = J.obj(m, "profile", "coop_invitation");
+            if (inv != null && inv.has("confirmed") && !inv.get("confirmed").getAsBoolean()) continue;
+            out.put(e.getKey(), m);
+        }
+        return out;
+    }
+
+    /** True when this member has left the profile (Hypixel keeps them with a deletion notice). */
+    static boolean left(JsonObject member) {
+        JsonObject pr = J.obj(member, "profile");
+        return pr != null && pr.has("deletion_notice");
     }
 
     public String cuteName() {

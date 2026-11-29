@@ -271,4 +271,31 @@ class PvTest {
         assertEquals(3 * 31 * MarketFormat.SB_DAY, MarketFormat.ELECTION_OPEN_OFFSET - MarketFormat.ELECTION_CLOSE_OFFSET);
         assertEquals("election", PvCommands.parse("!election", q -> false).spec().name());
     }
+
+    @Test
+    void formerCoopMembersAreIgnored() {
+        String json = """
+                {"success":true,"profiles":[
+                 {"profile_id":"a","cute_name":"Grapes","selected":true,"banking":null,"members":{
+                  "me":{"profile":{"bank_account":1500000,"coop_invitation":{"confirmed":true}},
+                        "currencies":{"coin_purse":4381420},
+                        "player_data":{"crafted_generators":["WHEAT_1","WHEAT_2"]},"collection":{"WHEAT":100}},
+                  "mate":{"profile":{"coop_invitation":{"confirmed":true}},
+                        "player_data":{"crafted_generators":["CARROT_1"]},"collection":{"WHEAT":50}},
+                  "gone":{"profile":{"deletion_notice":{"timestamp":1},"coop_invitation":{"confirmed":true}},
+                        "player_data":{"crafted_generators":["POTATO_1","POTATO_2"]},"collection":{"WHEAT":999}},
+                  "invited":{"profile":{"coop_invitation":{"confirmed":false}},
+                        "player_data":{"crafted_generators":["SUGAR_CANE_1"]}}}},
+                 {"profile_id":"b","cute_name":"Kiwi","selected":false,"members":{
+                  "me":{"profile":{"deletion_notice":{"timestamp":1}}},
+                  "other":{"profile":{}}}}
+                ]}""";
+        JsonObject resp = JsonParser.parseString(json).getAsJsonObject();
+        SbProfile p = SbProfile.pick("Me", "me", resp, null);
+        assertEquals(2, SbProfile.currentMembers(p.profile()).size());
+        assertEquals("Me: Grapes (active, coop x2)", PvFormat.profiles(p)); // Kiwi was left, so not listed
+        assertEquals("Me: Purse 4.38M | Bank API off | Personal 1.5M", PvFormat.bank(p));
+        assertEquals(150.0, PvFormat.coopCollection(p, "WHEAT"));
+        assertTrue(PvFormat.minions(p).contains(": 3 unique crafts"), PvFormat.minions(p));
+    }
 }

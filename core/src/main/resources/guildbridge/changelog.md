@@ -1,3 +1,7 @@
+## 0.3.5
+- Co-op members who left are no longer counted in !profiles, !minions and !collection
+- !bank also shows your personal bank on co-ops
+
 ## 0.3.4
 - New !election (Discord only) shows every candidate, their perks and their share of the vote
 - New owner command /apikey sets a new Hypixel API key from Discord

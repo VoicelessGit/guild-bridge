@@ -148,7 +148,13 @@ public final class PvFormat {
     public static String bank(SbProfile p) {
         double purse = p.num0("currencies", "coin_purse");
         double bank = J.num(p.profile(), "banking", "balance");
-        return p.ign() + ": Purse " + Fmt.num(purse) + " | Bank " + (Double.isNaN(bank) ? API_OFF : Fmt.num(bank));
+        double personal = p.num("profile", "bank_account");
+        String line = p.ign() + ": Purse " + Fmt.num(purse) + " | Bank " + (Double.isNaN(bank) ? API_OFF : Fmt.num(bank));
+        // The personal bank (separate from the shared co-op bank) only exists on co-ops.
+        if (!Double.isNaN(personal) && SbProfile.currentMembers(p.profile()).size() > 1) {
+            line += " | Personal " + Fmt.num(personal);
+        }
+        return line;
     }
 
     public static String profiles(SbProfile p) {
@@ -159,8 +165,8 @@ public final class PvFormat {
             if (J.bool(pr, "selected")) tags.add("active");
             String mode = SbProfile.modeName(pr);
             if (!mode.isEmpty()) tags.add(mode);
-            JsonObject members = J.obj(pr, "members");
-            if (members != null && members.size() > 1) tags.add("coop x" + members.size());
+            int members = SbProfile.currentMembers(pr).size();
+            if (members > 1) tags.add("coop x" + members);
             names.add(n + (tags.isEmpty() ? "" : " (" + String.join(", ", tags) + ")"));
         }
         return p.ign() + ": " + String.join(", ", names);
@@ -266,12 +272,9 @@ public final class PvFormat {
     public static String minions(SbProfile p) {
         // Crafted minions are shared across a coop, so count every member's unique crafts.
         java.util.Set<String> crafted = new java.util.HashSet<>();
-        JsonObject members = J.obj(p.profile(), "members");
-        if (members != null) {
-            for (var m : members.entrySet()) {
-                JsonArray a = J.arr(m.getValue(), "player_data", "crafted_generators");
-                if (a != null) a.forEach(x -> crafted.add(x.getAsString()));
-            }
+        for (JsonObject m : SbProfile.currentMembers(p.profile()).values()) {
+            JsonArray a = J.arr(m, "player_data", "crafted_generators");
+            if (a != null) a.forEach(x -> crafted.add(x.getAsString()));
         }
         int unique = crafted.size();
         int slots = 5, next = -1;
@@ -452,9 +455,9 @@ public final class PvFormat {
 
     static double coopCollection(SbProfile p, String itemId) {
         double total = 0;
-        JsonObject members = J.obj(p.profile(), "members");
-        if (members == null) return p.num0("collection", itemId);
-        for (var m : members.entrySet()) total += J.num0(m.getValue(), 0, "collection", itemId);
+        var members = SbProfile.currentMembers(p.profile());
+        if (members.isEmpty()) return p.num0("collection", itemId);
+        for (JsonObject m : members.values()) total += J.num0(m, 0, "collection", itemId);
         return total;
     }
 

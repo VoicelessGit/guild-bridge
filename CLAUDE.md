@@ -145,6 +145,14 @@ rate limit), `NodeHelper` (networth via skyhelper-networth, weight via lilyweigh
   chat and gets relayed): all candidates, most votes first, vote share and perk titles, one per line.
   `!mayor` no longer has the `election` alias.
 
+## 0.3.5: co-op members
+
+- Hypixel keeps people who left a co-op in `members` (with `profile.deletion_notice`) and pending
+  invites (`coop_invitation.confirmed` false). `SbProfile.currentMembers` skips both; use it for any
+  co-op count or sum. `SbProfile.pick` ignores profiles the player left.
+- `!bank` adds `Personal` (member `profile.bank_account`) on co-ops. Co-op bank (`banking.balance`)
+  is missing when a member has the Banking API off.
+
 ## Updates without downtime
 
 `update.sh` moves uploaded jars into place. Supervisor-only updates leave `.keep-game`, so the
