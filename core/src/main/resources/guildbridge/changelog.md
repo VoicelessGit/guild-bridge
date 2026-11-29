@@ -1,3 +1,6 @@
+## 0.3.7
+- !bank shows the right bank balance on solo profiles
+
 ## 0.3.6
 - The bridge waits a minute after starting before joining Hypixel, so it comes up working instead of stuck
 - Fixed a false "could not post" alert during updates

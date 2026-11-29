@@ -298,4 +298,19 @@ class PvTest {
         assertEquals(150.0, PvFormat.coopCollection(p, "WHEAT"));
         assertTrue(PvFormat.minions(p).contains(": 3 unique crafts"), PvFormat.minions(p));
     }
+
+    @Test
+    void soloBankUsesPersonalAccount() {
+        String json = """
+                {"success":true,"profiles":[{"profile_id":"a","cute_name":"Lime","selected":true,
+                 "banking":{"balance":0.0},
+                 "members":{"me":{"profile":{"bank_account":1000829280.18},"currencies":{"coin_purse":136226756}}}}]}""";
+        SbProfile p = SbProfile.pick("Me", "me", JsonParser.parseString(json).getAsJsonObject(), null);
+        assertEquals("Me: Purse 136M | Bank 1B", PvFormat.bank(p));
+        String old = """
+                {"success":true,"profiles":[{"profile_id":"a","cute_name":"Lime","selected":true,
+                 "banking":{"balance":5000000},"members":{"me":{"currencies":{"coin_purse":1}}}}]}""";
+        SbProfile q = SbProfile.pick("Me", "me", JsonParser.parseString(old).getAsJsonObject(), null);
+        assertEquals("Me: Purse 1 | Bank 5M", PvFormat.bank(q));
+    }
 }

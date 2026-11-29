@@ -147,13 +147,18 @@ public final class PvFormat {
 
     public static String bank(SbProfile p) {
         double purse = p.num0("currencies", "coin_purse");
-        double bank = J.num(p.profile(), "banking", "balance");
+        double shared = J.num(p.profile(), "banking", "balance");
         double personal = p.num("profile", "bank_account");
-        String line = p.ign() + ": Purse " + Fmt.num(purse) + " | Bank " + (Double.isNaN(bank) ? API_OFF : Fmt.num(bank));
-        // The personal bank (separate from the shared co-op bank) only exists on co-ops.
-        if (!Double.isNaN(personal) && SbProfile.currentMembers(p.profile()).size() > 1) {
-            line += " | Personal " + Fmt.num(personal);
+        String line = p.ign() + ": Purse " + Fmt.num(purse) + " | Bank ";
+        if (SbProfile.currentMembers(p.profile()).size() <= 1) {
+            // Solo profiles: Hypixel now keeps the balance in the member's bank_account and leaves
+            // banking.balance at 0 (seen Nov 2026), so prefer bank_account when it's there.
+            double bank = !Double.isNaN(personal) ? personal : shared;
+            return line + (Double.isNaN(bank) ? API_OFF : Fmt.num(bank));
         }
+        line += Double.isNaN(shared) ? API_OFF : Fmt.num(shared);
+        // Co-ops have a shared bank plus each member's personal bank.
+        if (!Double.isNaN(personal)) line += " | Personal " + Fmt.num(personal);
         return line;
     }
 

@@ -153,7 +153,8 @@ rate limit), `NodeHelper` (networth via skyhelper-networth, weight via lilyweigh
   invites (`coop_invitation.confirmed` false). `SbProfile.currentMembers` skips both; use it for any
   co-op count or sum. `SbProfile.pick` ignores profiles the player left.
 - `!bank` adds `Personal` (member `profile.bank_account`) on co-ops. Co-op bank (`banking.balance`)
-  is missing when a member has the Banking API off.
+  is missing when a member has the Banking API off. Solo profiles (0.3.7): the balance is in
+  `bank_account` and `banking.balance` sits at 0, so solo `Bank` prefers `bank_account`.
 
 ## Updates without downtime
 
