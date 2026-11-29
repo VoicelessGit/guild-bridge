@@ -91,6 +91,8 @@ non-guild lines for 2.5 s after sending and returns `capture{id,text}`; supervis
   - UNKNOWN: alert with the exact text (add a pattern + test in `DisconnectKind`).
 - Outside limbo longer than `notInLimboAlertMinutes` -> alert. Discord permission failures -> alert
   (falls back to DMs when the channel itself cannot be used).
+- Failed Discord posts during shutdown (JDA "Requester has been stopped") are not permission problems
+  and raise no alert.
 - Alerts: `alertPing` = user IDs or `role:<id>`. Only alerts can ping; everything else sends with
   mentions disabled. Same alert key pings at most once per `alertCooldownMinutes`.
 
@@ -165,7 +167,12 @@ and the mod reconnects with the saved secret. Requires `KillMode=process` in the
 - Auto-join (`AutoJoin`): settings from the supervisor. Screen-independent: when not in a world and
   not connecting, `ConnectScreen.startConnecting`. Backoff from `autoJoinRetrySeconds` doubling to
   `autoJoinMaxRetrySeconds`, 5 s floor, reset on join. Pausable by the supervisor.
-- Auto-join waits until the startup loading overlay is gone (read by reflection, 3 min fallback).
+- Auto-join waits until the startup loading overlay is gone (read by reflection, 3 min fallback),
+  then `firstJoinDelaySeconds` (60, from the supervisor) before the first join of a game run. Joining
+  10 s after load on the e2-medium often gave a half-broken connection (Nov 28 logs); a join ~40 s
+  later worked. Rejoins after a disconnect don't wait.
+- Supervisor-only updates: upload ONLY guildbridge-supervisor.jar. A mod jar in ~ makes update.sh
+  restart the game on purpose.
   Joining during resource loading left the connection half-broken on the slow server: incoming
   worked, nothing outgoing did, even our own disconnect.
 - Limbo (`LimboTracker`): `/locraw` after every join/level change (3 s delay) and every 10 min,

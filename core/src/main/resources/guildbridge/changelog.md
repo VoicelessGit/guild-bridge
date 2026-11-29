@@ -1,3 +1,7 @@
+## 0.3.6
+- The bridge waits a minute after starting before joining Hypixel, so it comes up working instead of stuck
+- Fixed a false "could not post" alert during updates
+
 ## 0.3.5
 - Co-op members who left are no longer counted in !profiles, !minions and !collection
 - !bank also shows your personal bank on co-ops

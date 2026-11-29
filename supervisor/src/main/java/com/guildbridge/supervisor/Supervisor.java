@@ -229,6 +229,7 @@ final class Supervisor implements IpcServer.Handler, GameProcess.Listener {
         s.addProperty("autoJoinServer", cfg.autoJoinServer);
         s.addProperty("autoJoinRetrySeconds", cfg.autoJoinRetrySeconds);
         s.addProperty("autoJoinMaxRetrySeconds", cfg.autoJoinMaxRetrySeconds);
+        s.addProperty("firstJoinDelaySeconds", cfg.firstJoinDelaySeconds);
         s.addProperty("autoLimbo", cfg.autoLimbo);
         s.addProperty("autoLimboDelaySeconds", cfg.autoLimboDelaySeconds);
         s.addProperty("gameSendGapMillis", cfg.gameSendGapMillis);

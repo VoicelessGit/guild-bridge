@@ -177,6 +177,7 @@ public class GuildBridgeClient implements ClientModInitializer {
             case "settings" -> {
                 autoJoin.configure(Ipc.str(m, "autoJoinServer"),
                         (int) Ipc.num(m, "autoJoinRetrySeconds", 10), (int) Ipc.num(m, "autoJoinMaxRetrySeconds", 300));
+                autoJoin.setFirstJoinDelay(Ipc.num(m, "firstJoinDelaySeconds", 60) * 1000L);
                 limbo.configure(Ipc.bool(m, "autoLimbo", true), Ipc.num(m, "autoLimboDelaySeconds", 5) * 1000L);
                 game.setGap(Ipc.num(m, "gameSendGapMillis", 1500));
                 limboChanged(limbo.state()); // the supervisor may have restarted and lost track

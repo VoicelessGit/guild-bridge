@@ -107,6 +107,7 @@ final class DiscordBot extends ListenerAdapter {
     }
 
     void shutdown() {
+        stopping = true;
         helpTimer.shutdownNow();
         jda.shutdown();
     }
@@ -190,15 +191,32 @@ final class DiscordBot extends ListenerAdapter {
         try {
             TextChannel ch = channel();
             if (ch == null) return;
-            ch.sendMessageEmbeds(embed).queue(null, err -> {
-                Main.LOG.warn("Discord send failed: {}", err.toString());
-                onPermissionProblem.run();
-            });
+            ch.sendMessageEmbeds(embed).queue(null, this::sendFailed);
         } catch (RuntimeException e) {
-            Main.LOG.warn("Discord send failed: {}", e.toString());
-            onPermissionProblem.run();
+            sendFailed(e);
         }
     }
+
+    /**
+     * A failed post is only a permission problem if Discord was reachable. During shutdown JDA stops
+     * its requester first ("The Requester has been stopped"), which used to raise a false alert.
+     */
+    private void sendFailed(Throwable err) {
+        Main.LOG.warn("Discord send failed: {}", err.toString());
+        if (shuttingDown(err)) return;
+        onPermissionProblem.run();
+    }
+
+    private boolean shuttingDown(Throwable err) {
+        if (stopping) return true;
+        for (Throwable t = err; t != null; t = t.getCause()) {
+            if (t instanceof java.util.concurrent.RejectedExecutionException) return true;
+        }
+        var status = jda.getStatus();
+        return status == JDA.Status.SHUTTING_DOWN || status == JDA.Status.SHUTDOWN;
+    }
+
+    private volatile boolean stopping;
 
     /**
      * Posts an alert that pings the given people. Entries are user IDs or "role:<id>".
@@ -227,8 +245,14 @@ final class DiscordBot extends ListenerAdapter {
             if (!mentions.isEmpty()) action = action.setContent(mentions.toString().strip());
             action.mentionUsers(users.toArray(String[]::new))
                     .mentionRoles(roles.toArray(String[]::new))
-                    .queue(null, err -> dmAll(users, text));
+                    .queue(null, err -> {
+                        if (!shuttingDown(err)) dmAll(users, text);
+                    });
         } catch (RuntimeException e) {
+            if (shuttingDown(e)) {
+                Main.LOG.warn("Alert not posted, the bot is shutting down: {}", text);
+                return;
+            }
             Main.LOG.warn("Could not post alert in channel ({}), sending DMs", e.toString());
             dmAll(users, text);
         }

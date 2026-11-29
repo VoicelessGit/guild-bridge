@@ -50,6 +50,9 @@ final class SupervisorConfig {
     int autoJoinMaxRetrySeconds = 300;
     boolean autoLimbo = true;
     int autoLimboDelaySeconds = 5;
+    // After the game finishes loading, wait this long before the first join. Joining right away on
+    // the slow server often left the connection half-broken (Hypixel ignored everything we sent).
+    int firstJoinDelaySeconds = 60;
     long gameSendGapMillis = 1500;
 
     // --- Alerts ---

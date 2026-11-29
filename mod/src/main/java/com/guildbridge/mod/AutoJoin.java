@@ -39,6 +39,16 @@ final class AutoJoin {
     private static final long MAX_LOAD_WAIT_MILLIS = 180_000;
     private long nextAttemptAt;
     private int failures;
+    /** Wait after loading before the very first join (rejoins after a disconnect don't wait). */
+    private volatile long firstJoinDelayMillis = 60_000;
+    /** When loading was first seen finished; 0 until then. */
+    private long loadedAt;
+    private boolean everJoined;
+
+    /** Settings from the supervisor. */
+    void setFirstJoinDelay(long millis) {
+        firstJoinDelayMillis = Math.max(0, Math.min(millis, 600_000));
+    }
 
     /** Settings from the supervisor. */
     void configure(String address, int retrySeconds, int maxRetrySeconds) {
@@ -78,6 +88,7 @@ final class AutoJoin {
     /** Call when a join succeeds, so the next disconnect starts with a short wait again. */
     void joined() {
         failures = 0;
+        everJoined = true;
     }
 
     /** Call from ScreenEvents.AFTER_INIT. */
@@ -140,6 +151,17 @@ final class AutoJoin {
             }
             nextAttemptAt = Math.max(nextAttemptAt, now + FIRST_DELAY_MILLIS);
             return;
+        }
+        // On this slow server, joining right after loading often gave a half-broken connection
+        // (Nov 2026: incoming chat worked, /locraw and /limbo were ignored). A later join was fine.
+        if (!everJoined) {
+            if (loadedAt == 0) {
+                loadedAt = now;
+                if (firstJoinDelayMillis > 0) {
+                    GuildBridgeClient.LOG.info("Game loaded, joining in {} s to let it settle", firstJoinDelayMillis / 1000);
+                }
+            }
+            if (now < loadedAt + firstJoinDelayMillis) return;
         }
         if (now < nextAttemptAt) return;
 
